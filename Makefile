@@ -56,9 +56,12 @@ web:
 
 # Quality check: ensure zero em-dash Unicode glyphs in repository
 check-no-emdash:
-	@! grep -rn --exclude=Makefile "—" src tests docs web scenarios scripts README.md 2>/dev/null || \
-	  (echo "ERROR: Forbidden em dash character detected." && exit 1)
-	@echo "[CODE-QUALITY] Em dash verification check passed: zero occurrences found."
+	@status=0; grep -rn --exclude=Makefile "—" src tests docs web scenarios scripts README.md || status=$$?; \
+	case "$$status" in \
+	  1) echo "[CODE-QUALITY] Em dash verification check passed: zero occurrences found." ;; \
+	  0) echo "ERROR: Forbidden em dash character detected." >&2; exit 1 ;; \
+	  *) echo "ERROR: Em dash verification could not scan all inputs." >&2; exit "$$status" ;; \
+	esac
 
 # Clean build artifacts and binaries
 clean:
