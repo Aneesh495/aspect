@@ -147,6 +147,7 @@ async def handle_ws_client(reader, writer):
 async def connect_to_ada():
     global ada_writer
     while True:
+        writer = None
         try:
             reader, writer = await asyncio.open_connection(TCP_HOST, TCP_PORT)
             ada_writer = writer
@@ -169,12 +170,19 @@ async def connect_to_ada():
                     for dead in dead_clients:
                         connected_clients.discard(dead)
 
-        except (ConnectionRefusedError, OSError):
+        except OSError:
+            pass
+        finally:
             ada_writer = None
-            await asyncio.sleep(1.0)
-        except Exception as e:
-            ada_writer = None
-            await asyncio.sleep(1.0)
+            if writer is not None:
+                writer.close()
+                try:
+                    await writer.wait_closed()
+                except OSError:
+                    pass
+        # A clean EOF also means the peer disconnected. Back off even if
+        # the service accepts the connection but immediately closes it.
+        await asyncio.sleep(1.0)
 
 
 def run_http_server(web_dir):
