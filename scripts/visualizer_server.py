@@ -126,8 +126,11 @@ async def handle_ws_client(reader, writer):
             if not chunk:
                 break
             buffer.extend(chunk)
-            msg, consumed = decode_ws_frame(buffer)
-            if consumed > 0:
+            # Drain every complete frame before asking TCP for more bytes.
+            while buffer:
+                msg, consumed = decode_ws_frame(buffer)
+                if consumed == 0:
+                    break
                 del buffer[:consumed]
                 if msg:
                     # Forward command to Ada TCP socket
